@@ -1,0 +1,61 @@
+// Prisma schema for microText backend targeting Neon Postgres
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String    @id @default(cuid())
+  username  String    @unique
+  email     String?   @unique
+  createdAt DateTime  @default(now())
+  messages  Message[]
+  reactions Reaction[]
+  identities Identity[]
+}
+
+model Message {
+  id         String     @id @default(cuid())
+  content    String
+  authorId   String
+  author     User       @relation(fields: [authorId], references: [id])
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  reactions  Reaction[]
+
+  @@index([authorId])
+}
+
+model Reaction {
+  id        String    @id @default(cuid())
+  type      ReactionType
+  userId    String
+  messageId String
+  user      User      @relation(fields: [userId], references: [id])
+  message   Message   @relation(fields: [messageId], references: [id])
+  createdAt DateTime  @default(now())
+
+  @@unique([userId, messageId])
+  @@index([messageId])
+}
+
+enum ReactionType {
+  LIKE
+  DISLIKE
+}
+
+model Identity {
+  id        String   @id @default(cuid())
+  provider  String
+  subject   String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([provider, subject])
+  @@index([userId])
+}
